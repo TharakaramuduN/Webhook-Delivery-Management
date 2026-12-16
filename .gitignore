@@ -30,3 +30,6 @@ db.sqlite3-journal
 .idea/
 .DS_Store
 Thumbs.db
+
+# Testing
+.pytest_cache/

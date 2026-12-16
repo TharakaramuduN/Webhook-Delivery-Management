@@ -1,9 +1,11 @@
+import hmac
+
 from django.utils import timezone
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 
 from workspaces.models import APIKey
-from workspaces.services import hash_api_key
+from workspaces.services import extract_key_prefix, hash_api_key
 
 
 class CustomAuthentication(BaseAuthentication):
@@ -16,20 +18,20 @@ class CustomAuthentication(BaseAuthentication):
         if raw_key is None:
             return None
 
-        key_hash = hash_api_key(raw_key)
+        prefix = extract_key_prefix(raw_key)
+        if not prefix:
+            raise AuthenticationFailed("Invalid API key.")
+
         try:
             api_key = APIKey.objects.select_related(
                 "workspace", "workspace__owner"
-            ).get(key_hash=key_hash)
+            ).get(prefix=prefix, is_active=True)
         except APIKey.DoesNotExist:
-            raise AuthenticationFailed("Invalid API key.")
+            raise AuthenticationFailed("Invalid or inactive API key.")
 
-        is_valid_hash, _ = hash_api_key(raw_key, api_key.key_hash)
-        if not is_valid_hash:
+        expected_hash = hash_api_key(raw_key)
+        if not hmac.compare_digest(expected_hash, api_key.key_hash):
             raise AuthenticationFailed("Invalid API key.")
-
-        if not api_key.is_active:
-            raise AuthenticationFailed("API key is inactive.")
 
         now = timezone.now()
         if api_key.expires_at is not None and api_key.expires_at <= now:

@@ -4,3 +4,5 @@ psycopg[binary]>=3.2
 gunicorn>=23.0
 redis>=8.2
 celery>=5.7
+pytest>=8.0
+pytest-django>=4.9
