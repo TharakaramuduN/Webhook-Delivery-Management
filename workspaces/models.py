@@ -53,10 +53,13 @@ class Workspace(models.Model):
 class APIKey(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name='api_keys')
-    name = models.CharField()
-    prefix = models.CharField()
-    key_hash = models.CharField()
+    name = models.CharField(max_length=255)
+    prefix = models.CharField(max_length=32, unique=True, db_index=True)
+    key_hash = models.CharField(max_length=64)
     is_active = models.BooleanField(default=True)
     expires_at = models.DateTimeField(null=True, blank=True)
     last_used_at = models.DateTimeField(null=True, blank=True)
-    created_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.name} ({self.prefix})"
